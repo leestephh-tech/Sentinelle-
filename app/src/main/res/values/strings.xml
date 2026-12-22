@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Sentinelle</string>
+    <string name="device_admin_label">Sentinelle Antivol</string>
+    <string name="device_admin_description">Permet de détecter officiellement les tentatives incorrectes de code PIN, mot de passe ou schéma sur votre écran de verrouillage natif. Ne remplace jamais le verrouillage Android.</string>
+    <string name="notif_channel_capture_name">Capture de preuves</string>
+    <string name="notif_channel_capture_desc">Notifications affichées lors d\'une capture photo, vidéo ou GPS de sécurité.</string>
+    <string name="notif_channel_alert_name">Alertes de sécurité</string>
+    <string name="notif_channel_alert_desc">Alertes d\'intrusion, changement de SIM, redémarrage et état d\'envoi e-mail.</string>
+    <string name="notif_capture_title">Capture de sécurité en cours</string>
+    <string name="notif_capture_body">Collecte locale des preuves autorisées (caméra, localisation).</string>
+    <string name="notif_boot_title">Appareil redémarré</string>
+    <string name="notif_boot_body">Sentinelle a détecté un démarrage. Vérifiez l\'historique ou ouvrez l\'application.</string>
+    <string name="notif_sim_title">Changement de carte SIM détecté</string>
+    <string name="notif_sim_body">Une nouvelle configuration SIM a été enregistrée. Consultez l\'alerte.</string>
+    <string name="notif_delay_title">Fausse alerte annulable</string>
+    <string name="notif_delay_body">Envoi de l\'alerte imminent. Déverrouillez ou appuyez sur Annuler.</string>
+    <string name="action_cancel_alert">Annuler</string>
+</resources>

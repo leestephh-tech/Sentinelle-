@@ -1,0 +1,6 @@
+{
+  "name": "Sentinelle",
+  "description": "Application Android native de protection antivol : détection d'échecs de déverrouillage, capture photo/vidéo, GPS, détection SIM et alertes e-mail hors connexion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

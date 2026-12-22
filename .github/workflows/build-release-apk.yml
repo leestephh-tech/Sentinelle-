@@ -1,0 +1,96 @@
+name: Compiler et publier l'APK Android (Release)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code source
+        uses: actions/checkout@v4
+
+      - name: Configurer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Configurer Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Configurer Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Préparer le keystore de signature
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+            echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "has_release_key=true" >> "$GITHUB_OUTPUT"
+          else
+            if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
+              base64 --decode debug.keystore.base64 > debug.keystore
+            elif [ ! -f debug.keystore ]; then
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+            echo "has_release_key=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secrets KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD absents : compilation de l'APK debug signé."
+          fi
+
+      - name: Compiler l'APK avec Gradle
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.keystore.outputs.has_release_key }}" = "true" ]; then
+            ./gradlew :app:assembleRelease
+            APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          else
+            ./gradlew :app:assembleDebug
+            APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          echo "APK_PATH=$APK_PATH" >> "$GITHUB_ENV"
+
+      - name: Vérifier la signature de l'APK avec apksigner
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            yes | sdkmanager "build-tools;35.0.0" > /dev/null
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          cp "$APK_PATH" Sentinelle.apk
+
+      - name: Déposer l'APK comme artefact téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sentinelle-APK
+          path: Sentinelle.apk
+          retention-days: 30
+
+      - name: Publier une Release GitHub avec lien direct de téléchargement
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "Sentinelle APK #${{ github.run_number }}"
+          body: |
+            Compilation réelle Gradle vérifiée avec `apksigner` (installable directement depuis Chrome sur Android).
+            - Package : `com.aistudio.sentinelle.kqzmxp`
+            - Type : ${{ steps.keystore.outputs.has_release_key == 'true' && 'Release signé' || 'Debug signé' }}
+          files: Sentinelle.apk
